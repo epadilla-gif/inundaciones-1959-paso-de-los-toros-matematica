@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paso de los Toros 1959 - Alarma de Evacuación</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  
+  body {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #121820;
+    color: #f0e8d8;
+    background-image: 
+      linear-gradient(rgba(10, 15, 25, 0.85), rgba(10, 15, 25, 0.92)),
+      url('watermarked_img_12190483152675442259.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 20px;
+  }
+
+  #game-box {
+    width: 100%;
+    max-width: 850px;
+    background: rgba(24, 30, 40, 0.95);
+    border: 3px solid #8b7355;
+    border-radius: 12px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(212, 175, 55, 0.15);
+    padding: 25px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* BARRA SUPERIOR DE MANDOS */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #5a4a3a;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+  }
+
+  .title-tag {
+    font-size: 0.8em;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #d4af37;
+  }
+
+  .stat-badge {
+    background: #10141d;
+    border: 1px solid #5a4a3a;
+    padding: 8px 15px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-size: 1.1em;
+    color: #e6c687;
+  }
+
+  .strikes-container {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .strike-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #3a3228;
+    border: 1px solid #7a6248;
+    transition: all 0.3s;
+  }
+
+  .strike-dot.active {
+    background: #d93838;
+    box-shadow: 0 0 10px #d93838;
+    border-color: #ff6b6b;
+  }
+
+  /* TARJETA DE PREGUNTA */
+  .scenario-card {
+    background: #1c2330;
+    border-left: 5px solid #d4af37;
+    padding: 20px;
+    border-radius: 4px;
+    margin-bottom: 25px;
+  }
+
+  .context-text {
+    font-style: italic;
+    color: #a0aab8;
+    font-size: 0.95em;
+    margin-bottom: 10px;
+  }
+
+  .prompt-text {
+    font-size: 1.35em;
+    color: #ffffff;
+    font-weight: bold;
+    line-height: 1.4;
+  }
+
+  /* OPCIONES DE RESPUESTA */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .btn-option {
+    background: #252e3e;
+    border: 2px solid #3d4b60;
+    color: #f0e8d8;
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-size: 1.1em;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+
+  .btn-option:hover {
+    background: #323e54;
+    border-color: #d4af37;
+    transform: translateX(4px);
+  }
+
+  .btn-option.correct {
+    background: #1e4620 !important;
+    border-color: #4CAF50 !important;
+    color: #abf7ad !important;
+  }
+
+  .btn-option.wrong {
+    background: #4a1c1c !important;
+    border-color: #f44336 !important;
+    color: #fca0a0 !important;
+  }
+
+  /* PANTALLAS DE OVERLAY */
+  .overlay {
+    display: none;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(12, 16, 22, 0.96);
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 30px;
+    text-align: center;
+    z-index: 10;
+  }
+
+  .overlay h2 {
+    font-size: 2.4em;
+    margin-bottom: 15px;
+  }
+
+  .overlay.success h2 { color: #4CAF50; }
+  .overlay.failure h2 { color: #f44336; }
+
+  .overlay p {
+    font-size: 1.1em;
+    max-width: 550px;
+    margin-bottom: 25px;
+    color: #c5d0e0;
+  }
+
+  .btn-reset {
+    background: #d4af37;
+    color: #121820;
+    border: none;
+    padding: 14px 32px;
+    font-size: 1.1em;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-reset:hover {
+    background: #f5cb42;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-box">
+  <header>
+    <div>
+      <div class="title-tag">PASO DE LOS TOROS • 1959</div>
+      <div style="font-weight: bold; font-size: 1.1em;">Comité de Emergencia</div>
+    </div>
+    <div class="stat-badge">Puntaje: <span id="score-val">0</span></div>
+    <div>
+      <div style="font-size: 0.75em; color: #a0aab8; margin-bottom: 3px;">FALLOS (MÁX 3)</div>
+      <div class="strikes-container">
+        <div class="strike-dot" id="dot-1"></div>
+        <div class="strike-dot" id="dot-2"></div>
+        <div class="strike-dot" id="dot-3"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="scenario-card">
+    <div class="context-text" id="scenario-context">Cargando situación...</div>
+    <div class="prompt-text" id="scenario-prompt">...</div>
+  </div>
+
+  <div class="options-grid" id="options-box"></div>
+
+  <!-- Pantallas Finales -->
+  <div class="overlay failure" id="fail-screen">
+    <h2>⚠️ COMUNICACIÓN CORTADA</h2>
+    <p>Has acumulado 3 errores de cálculo. La logística ha fallado y el agua ha alcanzado el centro de mando.</p>
+    <button class="btn-reset" onclick="restartGame()">Reintentar Operación</button>
+  </div>
+
+  <div class="overlay success" id="win-screen">
+    <h2>🏆 EVACUACIÓN EXITOSA</h2>
+    <p>¡Excelente trabajo! Has traducido todos los informes con precisión. El pueblo de Paso de los Toros fue evacuado a tiempo.</p>
+    <button class="btn-reset" onclick="restartGame()">Jugar de Nuevo</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    {
+      context: "Medición del caudal del Río Negro cerca de la represa.",
+      prompt: "Expresa en lenguaje algebraico: 'El nivel de agua original (h) aumentó en 8 metros.'",
+      options: ["h + 8", "8h", "h - 8"],
+      correct: 0
+    },
+    {
+      context: "Repartición de raciones de emergencia en los vagones del tren.",
+      prompt: "Expresa en lenguaje coloquial la expresión: '3r + 12'",
+      options: [
+        "El triple de raciones (r) más 12 raciones de reserva.",
+        "Tres raciones menos 12 raciones divididas.",
+        "La tercera parte de las raciones (r) más 12."
+      ],
+      correct: 0
+    },
+    {
+      context: "Capacidad de botes de rescate operativos.",
+      prompt: "Traduce a lenguaje algebraico: 'El triple de botes disponibles (b) disminuido en 4.'",
+      options: ["b / 3 - 4", "3b - 4", "3(b + 4)"],
+      correct: 1
+    },
+    {
+      context: "Registro de familias albergadas en los campamentos de Tacuarembó.",
+      prompt: "Expresa en lenguaje coloquial: 'F / 2'",
+      options: [
+        "El doble de las familias albergadas.",
+        "La mitad del total de familias (F).",
+        "El total de familias menos dos."
+      ],
+      correct: 1
+    },
+    {
+      context: "Cálculo de frazadas enviadas por la Cruz Roja.",
+      prompt: "Traduce a lenguaje algebraico: 'La suma entre el número de frazadas (f) y su quíntuple.'",
+      options: ["f + 5f", "5f / f", "f - 5"],
+      correct: 0
+    }
+  ];
+
+  let currentIdx = 0;
+  let score = 0;
+  let strikes = 0;
+  let lockInputs = false;
+
+  function loadQuestion() {
+    if (currentIdx >= questions.length) {
+      document.getElementById('win-screen').style.display = 'flex';
+      return;
+    }
+
+    lockInputs = false;
+    const q = questions[currentIdx];
+    document.getElementById('scenario-context').textContent = q.context;
+    document.getElementById('scenario-prompt').textContent = q.prompt;
+
+    const optionsBox = document.getElementById('options-box');
+    optionsBox.innerHTML = '';
+
+    q.options.forEach((optText, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-option';
+      btn.textContent = optText;
+      btn.onclick = () => handleAnswer(i, btn);
+      optionsBox.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(selectedIdx, btnEl) {
+    if (lockInputs) return;
+    lockInputs = true;
+
+    const q = questions[currentIdx];
+
+    if (selectedIdx === q.correct) {
+      score += 100;
+      btnEl.classList.add('correct');
+    } else {
+      score = Math.max(0, score - 50);
+      strikes++;
+      btnEl.classList.add('wrong');
+      document.getElementById(`dot-${strikes}`).classList.add('active');
+
+      if (strikes >= 3) {
+        setTimeout(() => {
+          document.getElementById('fail-screen').style.display = 'flex';
+        }, 800);
+        return;
+      }
+    }
+
+    document.getElementById('score-val').textContent = score;
+
+    setTimeout(() => {
+      currentIdx++;
+      loadQuestion();
+    }, 1200);
+  }
+
+  function restartGame() {
+    currentIdx = 0;
+    score = 0;
+    strikes = 0;
+    document.getElementById('score-val').textContent = '0';
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById(`dot-${i}`).classList.remove('active');
+    }
+    document.getElementById('fail-screen').style.display = 'none';
+    document.getElementById('win-screen').style.display = 'none';
+    loadQuestion();
+  }
+
+  loadQuestion();
+</script>
+</body>
+</html>
